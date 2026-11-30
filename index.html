@@ -80,6 +80,7 @@ details.box summary{font-weight:600;min-height:44px;display:flex;align-items:cen
 .attend .info{flex:1;overflow:auto}
 .attend button{min-height:110px;font:700 34px/1 "Barlow Condensed",sans-serif;border-radius:16px}
 .attend .yes{background:var(--grn);color:#fff}.attend .no{background:#444;color:#fff;min-height:70px;font-size:26px}
+.cam{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:3/4;max-height:62vh;margin:8px auto}.cam video{width:100%;height:100%;object-fit:cover;display:block}.shutter{width:84px;height:84px;border-radius:50%;background:var(--red);border:6px solid var(--line);box-shadow:0 0 0 3px var(--red);margin:0 auto;display:block;padding:0}.flash{animation:fl .25s}@keyframes fl{from{opacity:.2}}
 .recclock{font:700 48px/1 "Barlow Condensed",sans-serif;text-align:center;margin:16px 0}
 @media(max-width:420px){.times{grid-template-columns:repeat(2,minmax(0,1fr))}.turnout{font-size:38px}}
 @media(prefers-reduced-motion:no-preference){.sheet>div{animation:up .18s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.6}}}
@@ -97,7 +98,8 @@ details.box summary{font-weight:600;min-height:44px;display:flex;align-items:cen
 </nav>
 <div class="sheet" id="sheet"><div id="sheetBody"></div></div>
 <div class="attend" id="attend" role="dialog" aria-label="New page"></div>
-<input type="file" id="photoIn" accept="image/*" capture="environment" multiple hidden>
+<input type="file" id="photoIn" accept="image/*" capture="environment" hidden>
+<input type="file" id="photoGal" accept="image/*" multiple hidden>
 <input type="file" id="audioIn" accept="audio/*" hidden>
 <input type="file" id="restoreIn" accept=".json,application/json" hidden>
 <div class="toast" id="toast" role="status"></div>
@@ -292,9 +294,37 @@ function voiceSheet(){
     tick=setInterval(()=>{const s=Math.round((Date.now()-t0)/1000);$('#clk').textContent=Math.floor(s/60)+':'+pad(s%60)},500);
   };
 }
-document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const k=b.dataset.add;if(k==='photo')$('#photoIn').click();else if(k==='audio')voiceSheet();else openSheet(k)});
-const addFiles=async(files,kind)=>{let n=0;for(const f of files){const e={id:uid(),inc:cur.id,t:f.lastModified&&Math.abs(Date.now()-f.lastModified)<864e5?f.lastModified:Date.now(),kind,text:'',blob:f,mime:f.type,name:f.name};await saveEnt(e);withGPS(e);n++}render();toast(n+(kind==='photo'?' photo':' recording')+(n>1?'s':'')+' added')};
+/* in-app camera + photo shrinking */
+async function shrink(file){
+  try{const bm=await createImageBitmap(file);const k=Math.min(1,2048/Math.max(bm.width,bm.height));
+    const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);bm.close&&bm.close();
+    const b=await new Promise(r=>c.toBlob(r,'image/jpeg',0.82));return b&&b.size<file.size?b:file}catch(e){return file}
+}
+function cameraSheet(){
+  if(!navigator.mediaDevices?.getUserMedia){$('#photoIn').click();return}
+  let stream=null,n=0;
+  $('#sheetBody').innerHTML=`<h2>Photo <span class="meta" id="camN"></span></h2><div class="cam" id="camBox"><video id="vid" playsinline muted autoplay></video></div>
+  <button class="shutter" id="snap" aria-label="Take photo"></button>
+  <div class="acts"><button id="camGal">From gallery</button><button id="camSys">Phone camera</button><button class="go" id="camDone">Done</button></div>`;
+  $('#sheet').classList.add('on');
+  const close=()=>{stream&&stream.getTracks().forEach(t=>t.stop());closeSheet();render()};
+  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440}},audio:false})
+    .then(st=>{stream=st;$('#vid').srcObject=st}).catch(()=>{toast('Camera blocked — allow it in phone settings');close();$('#photoIn').click()});
+  $('#snap').onclick=async()=>{const v=$('#vid');if(!v.videoWidth)return;
+    const c=document.createElement('canvas');const k=Math.min(1,2048/Math.max(v.videoWidth,v.videoHeight));c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+    $('#camBox').classList.remove('flash');void $('#camBox').offsetWidth;$('#camBox').classList.add('flash');
+    const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.82));if(!blob)return;
+    const e={id:uid(),inc:cur.id,t:Date.now(),kind:'photo',text:'',blob,mime:'image/jpeg'};
+    try{await saveEnt(e);withGPS(e);n++;$('#camN').textContent=n+' taken'}catch(err){toast(storageMsg(err))}};
+  $('#camDone').onclick=close;
+  $('#camGal').onclick=()=>{close();$('#photoGal').click()};
+  $('#camSys').onclick=()=>{close();$('#photoIn').click()};
+}
+const storageMsg=err=>/quota/i.test(String(err?.name||err))?'Phone storage is full — sync to Drive or free up space':'Could not save: '+(err?.message||err);
+document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const k=b.dataset.add;if(k==='photo')cameraSheet();else if(k==='audio')voiceSheet();else openSheet(k)});
+const addFiles=async(files,kind)=>{let n=0;try{for(const f of files){const blob=kind==='photo'?await shrink(f):f;const e={id:uid(),inc:cur.id,t:f.lastModified&&Math.abs(Date.now()-f.lastModified)<864e5?f.lastModified:Date.now(),kind,text:'',blob,mime:blob.type||f.type,name:kind==='photo'?'':f.name};await saveEnt(e);withGPS(e);n++}}catch(err){toast(storageMsg(err))}render();if(n)toast(n+(kind==='photo'?' photo':' recording')+(n>1?'s':'')+' added')};
 $('#photoIn').onchange=e=>{addFiles([...e.target.files],'photo');e.target.value=''};
+$('#photoGal').onchange=e=>{addFiles([...e.target.files],'photo');e.target.value=''};
 $('#audioIn').onchange=e=>{addFiles([...e.target.files],'audio');e.target.value=''};
 $('#back').onclick=()=>{cur=null;render()};
 
@@ -477,10 +507,11 @@ async function settings(){
   <label for="s_keep">Remove from phone after it's in Drive and older than</label><select id="s_keep">${[[0,'Never'],[7,'7 days'],[30,'30 days'],[90,'90 days']].map(([v,l])=>`<option value="${v}" ${+S.keepDays===v?'selected':''}>${l}</option>`).join('')}</select>
   <div class="acts"><button id="s_conn">${TOKEN?'Sync now':'Connect Google Drive'}</button></div>
   <h2 style="font-size:22px;margin-top:20px">Backup</h2>
-  <p class="meta">${incN} incident${incN===1?'':'s'} on this phone.</p>
+  <p class="meta">${incN} incident${incN===1?'':'s'} on this phone<span id="usage"></span>.</p>
   <div class="acts"><button id="bk">Save full backup</button><button id="rs">Restore from backup</button></div>
   <div class="acts"><button id="sclose">Cancel</button><button class="go" id="ssave">Save settings</button></div>`;
   $('#sheet').classList.add('on');
+  navigator.storage?.estimate?.().then(u=>{const el=$('#usage');if(el&&u.usage!=null)el.textContent=` · using ${(u.usage/1048576).toFixed(1)} MB`}).catch(()=>{});
   const grab=()=>{S.name=$('#s_name').value.trim();S.brigade=$('#s_brig').value.trim()||DEF.brigade;S.appliance=$('#s_app').value.trim();S.role=$('#s_role').value;S.callsigns=$('#s_calls').value;S.gps=$('#s_gps').checked;S.clientId=$('#s_cid').value.trim();S.wifiOnly=$('#s_wifi').checked;S.keepDays=+$('#s_keep').value;saveSet()};
   $('#sclose').onclick=closeSheet;
   $('#ssave').onclick=()=>{grab();closeSheet();render();toast('Settings saved')};
