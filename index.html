@@ -117,7 +117,7 @@ const TYPES=['Structure fire','Bushfire / grass fire','Vehicle fire','Rubbish / 
 const ROLES=['Crew','Driver','Crew leader','BA wearer','Officer in charge','Comms / logistics'];
 const TIMES=[['paged','Paged'],['mobile','Mobile'],['onscene','On scene'],['control','Under control'],['stand','Stood down'],['depart','Departed'],['station','Back at station']];
 const EXPO=['Smoke','Asbestos','Chemical / hazmat','Blood / body fluids','Heat stress','Noise','Other'];
-const PPE=['Structural PPC','Wildland PPC','BA','P2 mask','Gloves','Eye protection','Hearing protection'];
+const PPE=['Level 1 PPC','Level 2 / Structural PPC','BA','P2 mask','Gloves','Eye protection','Hearing protection'];
 const TPL={can:'CONDITIONS: \nACTIONS: \nNEEDS: ',sitrep:'LOCATION: \nINCIDENT: \nRESOURCES ON SCENE: \nHAZARDS: \nACTIONS: \nREQUIREMENTS: ',brief:'SITUATION: \nMISSION: \nEXECUTION: \nADMIN / LOGISTICS: \nCOMMAND / COMMS: \nSAFETY: '};
 const DEF={name:'',brigade:'Baldivis VFES',callsigns:'Comms, IC, Sector, Baldivis 1, Baldivis 2',appliance:'',role:'Crew',gps:true,clientId:'',keepDays:30,wifiOnly:true,folderId:''};
 let S;try{S={...DEF,...JSON.parse(localStorage.getItem('fl_set')||'{}')}}catch(e){S={...DEF}}

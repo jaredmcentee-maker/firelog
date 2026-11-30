@@ -1,6 +1,6 @@
 // Fire Log service worker: keeps the app working with no signal.
 // Bump VERSION whenever the app files change so phones pick up the update.
-const VERSION = 'firelog-v2';
+const VERSION = 'firelog-v3';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
