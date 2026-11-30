@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#d7261e">
+<title>Fire Log</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121212);--panel:light-dark(#f1f1f1,#1e1e1e);--line:light-dark(#d4d4d4,#333);
+--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#555,#a8a8a8);--red:#d7261e;--yel:#ffd400;--grn:#1f8a3b;--ok:light-dark(#1d6b35,#5fd385)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:48px;padding:0 16px;background:var(--panel);font-weight:600}
+button:disabled{opacity:.5}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+input,select,textarea{width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+textarea{min-height:130px;resize:vertical}
+label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+a{color:inherit}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) max(4vw,14px) 10px;background:var(--red);color:#fff}
+.top h1{font-size:26px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top button{background:rgba(0,0,0,.22);color:#fff;min-height:44px}
+.wrap{max-width:760px;margin:0 auto;padding:16px max(4vw,14px)}
+.turnout{display:block;width:100%;min-height:120px;background:var(--yel);color:#111;font:700 44px/1 "Barlow Condensed",sans-serif;border-radius:16px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.18)}
+.turnout small{display:block;font:500 15px Barlow,sans-serif;margin-top:6px}
+.banner{background:var(--panel);border-left:5px solid var(--yel);border-radius:10px;padding:10px 12px;margin:10px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.banner span{flex:1 1 180px}
+.card{display:block;width:100%;text-align:left;background:var(--panel);border-radius:12px;padding:14px;margin:10px 0;min-height:auto}
+.card h3{font-size:22px}.meta{color:var(--mute);font-size:14px}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--line);margin-right:4px}
+.tag.live{background:var(--red);color:#fff}.tag.ok{background:var(--grn);color:#fff}
+.times{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.tm{background:var(--panel);border-radius:10px;padding:8px}
+.tm span{display:block;font-size:13px;color:var(--mute)}
+.tm .row{display:flex;gap:6px;margin-top:4px}
+.tm input{min-height:40px;padding:4px 6px;font-size:15px}
+.tm button{min-height:40px;padding:0 10px;font-size:14px;background:var(--yel);color:#111}
+details.box{background:var(--panel);border-radius:12px;padding:4px 14px 14px;margin:12px 0}
+details.box summary{font-weight:600;min-height:44px;display:flex;align-items:center;cursor:pointer}
+.tl{list-style:none;margin:16px 0 16px 52px;padding:0;border-left:3px solid var(--line)}
+.tl li{position:relative;padding:4px 0 16px 14px}
+.tl time{position:absolute;left:-58px;top:6px;width:48px;text-align:right;font:600 14px "Barlow Condensed",sans-serif;color:var(--mute);white-space:nowrap}
+.tl li::before{content:"";position:absolute;left:-8px;top:10px;width:13px;height:13px;border-radius:50%;background:var(--k,var(--mute));border:2px solid var(--bg)}
+.tl .k{font-size:13px;font-weight:600;color:var(--k,var(--mute))}
+.tl p{margin:2px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.tl img{display:block;max-width:100%;max-height:300px;border-radius:8px;margin-top:6px}
+.tl audio{width:100%;margin-top:6px}
+.tl .del{min-height:32px;padding:0 10px;font-size:13px;background:none;color:var(--mute);text-decoration:underline}
+.k-note{--k:#3b82f6}.k-radio{--k:var(--red)}.k-photo{--k:#9b59b6}.k-audio{--k:#0e9f8e}.k-exposure{--k:#e67e00}.k-time{--k:var(--ok)}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:8px max(3vw,8px) calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+.bar button{min-height:60px;padding:0 4px;font-size:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.bar svg{width:22px;height:22px}
+.bar .radio{background:var(--red);color:#fff}
+.sheet{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.55);display:none;align-items:flex-end}
+.sheet.on{display:flex}
+.sheet>div{width:100%;max-width:760px;margin:0 auto;max-height:92vh;overflow:auto;background:var(--bg);border-radius:16px 16px 0 0;padding:16px max(4vw,14px) calc(16px + env(safe-area-inset-bottom))}
+.sheet h2{font-size:28px;margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:44px;padding:0 12px;font-size:15px;border:2px solid transparent}
+.chips button[aria-pressed=true]{border-color:var(--ink);background:var(--yel);color:#111}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.acts .go{background:var(--ink);color:var(--bg);flex:1}
+.mic[aria-pressed=true],.rec{background:var(--red)!important;color:#fff}
+.hint{font-size:14px;color:var(--mute);min-height:20px;margin-top:4px}
+.empty{color:var(--mute);text-align:center;padding:24px 8px}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);z-index:30;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;display:none;max-width:90vw}
+.danger{background:none;color:var(--red);text-decoration:underline}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.attend{position:fixed;inset:0;z-index:20;background:#121212;color:#fff;display:none;flex-direction:column;padding:calc(20px + env(safe-area-inset-top)) max(5vw,16px) calc(20px + env(safe-area-inset-bottom));gap:14px}
+.attend.on{display:flex}
+.attend .what{font:700 clamp(34px,10vw,52px)/1 "Barlow Condensed",sans-serif;color:var(--yel)}
+.attend .where{font-size:22px;font-weight:600}
+.attend .info{flex:1;overflow:auto}
+.attend button{min-height:110px;font:700 34px/1 "Barlow Condensed",sans-serif;border-radius:16px}
+.attend .yes{background:var(--grn);color:#fff}.attend .no{background:#444;color:#fff;min-height:70px;font-size:26px}
+.recclock{font:700 48px/1 "Barlow Condensed",sans-serif;text-align:center;margin:16px 0}
+@media(max-width:420px){.times{grid-template-columns:repeat(2,minmax(0,1fr))}.turnout{font-size:38px}}
+@media(prefers-reduced-motion:no-preference){.sheet>div{animation:up .18s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.6}}}
+</style>
+</head>
+<body>
+<header class="top"><button id="back" hidden aria-label="Back">Back</button><h1 id="ttl">Fire Log</h1><button id="setBtn">Settings</button></header>
+<main class="wrap" id="view"></main>
+<nav class="bar" id="bar" hidden>
+  <button data-add="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4zM8 9h8M8 13h8M8 17h5"/></svg>Note</button>
+  <button data-add="radio" class="radio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="7" width="12" height="15" rx="2"/><path d="M9 7V2M9 12h6M9 16h6"/></svg>Radio</button>
+  <button data-add="photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>Photo</button>
+  <button data-add="audio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>Voice</button>
+  <button data-add="exposure"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 21h20zM12 10v5M12 18v.5"/></svg>Exposure</button>
+</nav>
+<div class="sheet" id="sheet"><div id="sheetBody"></div></div>
+<div class="attend" id="attend" role="dialog" aria-label="New page"></div>
+<input type="file" id="photoIn" accept="image/*" capture="environment" multiple hidden>
+<input type="file" id="audioIn" accept="audio/*" hidden>
+<input type="file" id="restoreIn" accept=".json,application/json" hidden>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad=n=>String(n).padStart(2,'0');
+const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const hms=t=>{const d=new Date(t);return hm(t)+':'+pad(d.getSeconds())};
+const dmy=t=>new Date(t).toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+const ymd=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const TYPES=['Structure fire','Bushfire / grass fire','Vehicle fire','Rubbish / scrub fire','Automatic fire alarm','Road crash rescue','Hazmat','Storm / SES assist','Search / rescue','Medical assist','Smoke investigation','Training','Other'];
+const ROLES=['Crew','Driver','Crew leader','BA wearer','Officer in charge','Comms / logistics'];
+const TIMES=[['paged','Paged'],['mobile','Mobile'],['onscene','On scene'],['control','Under control'],['stand','Stood down'],['depart','Departed'],['station','Back at station']];
+const EXPO=['Smoke','Asbestos','Chemical / hazmat','Blood / body fluids','Heat stress','Noise','Other'];
+const PPE=['Structural PPC','Wildland PPC','BA','P2 mask','Gloves','Eye protection','Hearing protection'];
+const TPL={can:'CONDITIONS: \nACTIONS: \nNEEDS: ',sitrep:'LOCATION: \nINCIDENT: \nRESOURCES ON SCENE: \nHAZARDS: \nACTIONS: \nREQUIREMENTS: ',brief:'SITUATION: \nMISSION: \nEXECUTION: \nADMIN / LOGISTICS: \nCOMMAND / COMMS: \nSAFETY: '};
+const DEF={name:'',brigade:'Baldivis VFES',callsigns:'Comms, IC, Sector, Baldivis 1, Baldivis 2',appliance:'',role:'Crew',gps:true,clientId:'',keepDays:30,wifiOnly:true,folderId:''};
+let S;try{S={...DEF,...JSON.parse(localStorage.getItem('fl_set')||'{}')}}catch(e){S={...DEF}}
+const saveSet=()=>{try{localStorage.setItem('fl_set',JSON.stringify(S))}catch(e){}};
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2800)};
+
+/* ---------- storage ---------- */
+let DB=null;
+const openDB=()=>new Promise(r=>{try{const q=indexedDB.open('firelog',1);q.onupgradeneeded=()=>{const d=q.result;d.createObjectStore('inc',{keyPath:'id'});d.createObjectStore('ent',{keyPath:'id'}).createIndex('inc','inc')};q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
+const tx=(st,mode,fn)=>new Promise((res,rej)=>{const t=DB.transaction(st,mode);const out=fn(t.objectStore(st));t.oncomplete=()=>res(out&&out.result);t.onerror=()=>rej(t.error)});
+const put=(st,v)=>tx(st,'readwrite',s=>s.put(v));
+const del=(st,id)=>tx(st,'readwrite',s=>s.delete(id));
+const all=st=>tx(st,'readonly',s=>s.getAll());
+const getInc=id=>tx('inc','readonly',s=>s.get(id));
+const entsOf=id=>tx('ent','readonly',s=>s.index('inc').getAll(id));
+async function saveInc(i){i.updated=Date.now();await put('inc',i)}
+async function saveEnt(e){await put('ent',e);const i=await getInc(e.inc);if(i)await saveInc(i)}
+const isActive=i=>!i.times?.station&&!i.times?.stand&&i.attend!=='no';
+
+/* ---------- GPS ---------- */
+function withGPS(e){if(!S.gps||!navigator.geolocation)return;navigator.geolocation.getCurrentPosition(p=>{e.gps=[+p.coords.latitude.toFixed(5),+p.coords.longitude.toFixed(5),Math.round(p.coords.accuracy)];put('ent',e).catch(()=>{})},()=>{},{enableHighAccuracy:true,timeout:15000,maximumAge:60000})}
+
+/* ---------- dictation (Chrome speech) ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
+function dictate(btn){
+  if(rec){rec.stop();return}
+  rec=new SR();rec.lang='en-AU';rec.continuous=true;rec.interimResults=true;
+  rec.onresult=ev=>{let fin='',part='';for(let k=ev.resultIndex;k<ev.results.length;k++){const r=ev.results[k];if(r.isFinal)fin+=r[0].transcript;else part+=r[0].transcript}
+    const ta=$('#txt');if(fin&&ta){ta.value+=(ta.value&&!/\s$/.test(ta.value)?' ':'')+fin.trim()}const h=$('#hint');if(h)h.textContent=part};
+  rec.onend=()=>{rec=null;btn.setAttribute('aria-pressed','false');btn.textContent='Dictate';const h=$('#hint');if(h)h.textContent=''};
+  rec.onerror=e=>{toast(e.error==='network'?'Dictation needs signal':'Dictation stopped')};
+  try{rec.start();btn.setAttribute('aria-pressed','true');btn.textContent='Stop dictating'}catch(e){rec=null}
+}
+
+/* ---------- views ---------- */
+let cur=null,filter='';
+async function render(){
+  const v=$('#view');
+  if(!cur){
+    $('#ttl').textContent='Fire Log';$('#back').hidden=true;$('#bar').hidden=true;
+    const incs=(await all('inc')).sort((a,b)=>b.created-a.created);
+    const ents=await all('ent');const cnt={};ents.forEach(e=>cnt[e.inc]=(cnt[e.inc]||0)+1);
+    const f=filter.toLowerCase();
+    const list=incs.filter(i=>!f||[i.num,i.type,i.address,i.appliance,i.summary].join(' ').toLowerCase().includes(f));
+    const pending=incs.filter(i=>!i.synced||i.updated>i.synced).length;
+    v.innerHTML=`<button class="turnout" id="turnout">TURNOUT<small>Start a new incident log now</small></button>
+    <div class="acts"><button class="go" id="pasteNew">Paste page or SMS</button></div>
+    ${S.clientId&&pending?`<div class="banner"><span>${pending} incident${pending>1?'s':''} not yet in Google Drive</span><button id="syncNow">Sync now</button></div>`:''}
+    <label for="q">Search incidents</label><input id="q" type="search" placeholder="Number, type, address…" value="${esc(filter)}">
+    ${list.length?list.map(i=>`<button class="card" data-open="${esc(i.id)}"><span class="meta">${esc(dmy(i.created))} · ${esc(hm(i.created))}</span>
+      <h3>${esc(i.type||'Incident')}${i.num?' · '+esc(i.num):''}</h3>
+      <div class="meta">${esc(i.address||'No location yet')}</div>
+      <div style="margin-top:6px">${isActive(i)?'<span class="tag live">Active</span>':''}${i.attend==='no'?'<span class="tag">Not attended</span>':''}${i.times?.stand?'<span class="tag">Stood down</span>':''}<span class="tag">${cnt[i.id]||0} entries</span>${i.synced&&i.synced>=i.updated?'<span class="tag ok">In Drive</span>':''}</div></button>`).join('')
+      :`<p class="empty">${incs.length?'No incidents match that search.':'No incidents yet. Hit TURNOUT when the pager goes.'}</p>`}`;
+    $('#turnout').onclick=turnout;$('#pasteNew').onclick=()=>pasteSheet(null);
+    if($('#syncNow'))$('#syncNow').onclick=()=>sync(true);
+    $('#q').oninput=e=>{filter=e.target.value;clearTimeout(render.q);render.q=setTimeout(()=>{render().then(()=>{const q=$('#q');q.focus();q.setSelectionRange(q.value.length,q.value.length)})},250)};
+    v.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openInc(b.dataset.open));
+    return;
+  }
+  const i=cur;$('#back').hidden=false;$('#bar').hidden=false;
+  $('#ttl').textContent=(i.type||'Incident')+(i.num?' · '+i.num:'');
+  const ents=(await entsOf(i.id)).sort((a,b)=>a.t-b.t);
+  const timeEnts=TIMES.filter(([k])=>i.times?.[k]).map(([k,l])=>({id:'t_'+k,t:i.times[k],kind:'time',text:l}));
+  if(i.attendAt)timeEnts.push({id:'t_att',t:i.attendAt,kind:'time',text:i.attend==='no'?'Not attending':'Attending'});
+  const tl=[...ents,...timeEnts].sort((a,b)=>a.t-b.t);
+  v.innerHTML=`<div class="meta">${esc(dmy(i.created))} · ${esc(S.brigade)}${i.appliance?' · '+esc(i.appliance):''}${i.role?' · '+esc(i.role):''}</div>
+  ${i.lat?`<div class="acts"><a class="go" style="display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:10px;background:var(--yel);color:#111;font-weight:600;text-decoration:none;flex:1" href="https://www.google.com/maps/dir/?api=1&destination=${+i.lat},${+i.lng}" target="_blank" rel="noopener">Directions</a></div>`:''}
+  <div class="times">${TIMES.map(([k,l])=>`<div class="tm"><span>${l}</span><div class="row"><input type="time" data-time="${k}" value="${i.times?.[k]?hm(i.times[k]):''}" aria-label="${l} time"><button data-now="${k}">Now</button></div></div>`).join('')}</div>
+  <details class="box" ${!i.num&&!i.address?'open':''}><summary>Incident details</summary>
+    <div class="grid2"><div><label for="f_num">Incident number</label><input id="f_num" data-f="num" value="${esc(i.num)}" inputmode="numeric"></div>
+    <div><label for="f_type">Type</label><select id="f_type" data-f="type">${TYPES.map(t=>`<option ${t===i.type?'selected':''}>${t}</option>`).join('')}</select></div></div>
+    <label for="f_addr">Location / address</label><input id="f_addr" data-f="address" value="${esc(i.address)}">
+    <div class="grid2"><div><label for="f_app">Appliance</label><input id="f_app" data-f="appliance" value="${esc(i.appliance)}"></div>
+    <div><label for="f_role">My role</label><select id="f_role" data-f="role">${ROLES.map(t=>`<option ${t===i.role?'selected':''}>${t}</option>`).join('')}</select></div></div>
+    <label for="f_crew">Crew on appliance</label><input id="f_crew" data-f="crew" value="${esc(i.crew)}" placeholder="Names, comma separated">
+    <label for="f_sum">Summary / outcome</label><textarea id="f_sum" data-f="summary">${esc(i.summary)}</textarea>
+    ${i.ubd||i.lat?`<p class="meta">${i.ubd?'UBD '+esc(i.ubd):''}${i.lat?' · GPS '+(+i.lat).toFixed(5)+', '+(+i.lng).toFixed(5):''}</p>`:''}
+    ${i.page?`<label>Original page</label><p class="meta" style="white-space:pre-wrap">${esc(i.page)}</p>`:''}
+    <div class="acts"><button id="pasteFill">Paste page or SMS (incl. stand down)</button></div>
+    <p class="meta">More detail: <a href="https://frs.tools" target="_blank" rel="noopener">FRS Tools</a> · <a href="https://www.emergency.wa.gov.au/" target="_blank" rel="noopener">Emergency WA</a></p>
+  </details>
+  <div class="acts"><button class="go" id="exp">Save report to phone</button><button id="copy">Copy as text</button></div>
+  <ol class="tl">${tl.map(entryHTML).join('')}</ol>
+  ${tl.length?'':'<p class="empty">Nothing logged yet. Use the buttons below — every entry is time-stamped automatically.</p>'}
+  <div class="acts"><button class="danger" id="delInc">Delete this incident</button></div>`;
+  v.querySelectorAll('[data-f]').forEach(el=>el.oninput=el.onchange=()=>{i[el.dataset.f]=el.value;saveInc(i);if(el.dataset.f==='num'||el.dataset.f==='type')$('#ttl').textContent=(i.type||'Incident')+(i.num?' · '+i.num:'')});
+  v.querySelectorAll('[data-now]').forEach(b=>b.onclick=async()=>{i.times=i.times||{};i.times[b.dataset.now]=Date.now();await saveInc(i);render()});
+  v.querySelectorAll('[data-time]').forEach(el=>el.onchange=async()=>{i.times=i.times||{};if(!el.value){delete i.times[el.dataset.time]}else{const [h,m]=el.value.split(':');const d=new Date(i.times[el.dataset.time]||i.created);d.setHours(+h,+m,0,0);i.times[el.dataset.time]=+d}await saveInc(i);render()});
+  v.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(b.dataset.armed){await del('ent',b.dataset.del);await saveInc(i);render()}else{b.dataset.armed=1;b.textContent='Tap again to delete'}});
+  v.querySelectorAll('[data-edit]').forEach(b=>b.onclick=async()=>{const e=(await entsOf(i.id)).find(x=>x.id===b.dataset.edit);if(e)openSheet(e.kind,e)});
+  $('#pasteFill').onclick=()=>pasteSheet(i);
+  $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(await asText(i));toast('Copied — paste into email or notes')}catch(e){toast('Copy was blocked')}};
+  $('#exp').onclick=async()=>{const b=$('#exp');b.disabled=true;try{saveFile(await reportName(i),new Blob([await reportHTML(i)],{type:'text/html'}));toast('Report saved to Downloads')}catch(e){toast('Could not build report')}b.disabled=false};
+  $('#delInc').onclick=async e=>{const b=e.target;if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Tap again to delete from this phone';return}for(const x of await entsOf(i.id))await del('ent',x.id);await del('inc',i.id);cur=null;render()};
+  const byId=Object.fromEntries(ents.map(e=>[e.id,e]));
+  v.querySelectorAll('[data-blob]').forEach(el=>{const e=byId[el.dataset.blob];if(e?.blob)el.src=URL.createObjectURL(e.blob)});
+}
+function entryHTML(e){
+  const label={note:'Note',radio:'Radio',photo:'Photo',audio:'Voice memo',exposure:'Exposure',time:'Time'}[e.kind];
+  let body='';
+  if(e.kind==='radio')body=`<div class="k">${esc(e.from||'?')} → ${esc(e.to||'?')}</div><p>${esc(e.text)}</p>`;
+  else if(e.kind==='photo')body=`<div class="k">${label}</div><img data-blob="${esc(e.id)}" alt="${esc(e.text||'Incident photo')}">${e.text?`<p>${esc(e.text)}</p>`:''}`;
+  else if(e.kind==='audio')body=`<div class="k">${label}${e.dur?' · '+esc(e.dur):''}</div><audio controls data-blob="${esc(e.id)}"></audio>${e.text?`<p>${esc(e.text)}</p>`:''}`;
+  else if(e.kind==='exposure')body=`<div class="k">Exposure · ${esc(e.exp?.type)} · ${esc(e.exp?.mins||'?')} min</div><p>PPE: ${esc((e.exp?.ppe||[]).join(', ')||'none recorded')}${e.text?'\n'+esc(e.text):''}</p>`;
+  else if(e.kind==='time')body=`<div class="k">${esc(e.text)}</div>`;
+  else body=`<div class="k">${label}</div><p>${esc(e.text)}</p>`;
+  const gps=e.gps?`<div class="meta">GPS ${e.gps[0]}, ${e.gps[1]} (±${e.gps[2]} m)</div>`:'';
+  const tools=e.kind==='time'?'':`<button class="del" data-edit="${esc(e.id)}">Edit</button><button class="del" data-del="${esc(e.id)}">Delete</button>`;
+  return `<li class="k-${e.kind}"><time>${esc(hm(e.t))}</time>${body}${gps}${tools}</li>`;
+}
+
+/* ---------- actions ---------- */
+const blankInc=t=>({id:uid(),created:t||Date.now(),num:'',type:TYPES[0],address:'',appliance:S.appliance,role:S.role,crew:'',summary:'',times:{paged:t||Date.now()}});
+async function turnout(){const i=blankInc();await saveInc(i);cur=i;render();scrollTo(0,0)}
+async function openInc(id){cur=await getInc(id)||null;render();scrollTo(0,0)}
+function openSheet(kind,edit){
+  const e=edit||{};const calls=S.callsigns.split(',').map(s=>s.trim()).filter(Boolean);
+  const me=cur.appliance||'Me';const from=e.from||me,to=e.to||'';
+  const mic=SR?'<button class="mic" id="mic" aria-pressed="false">Dictate</button>':'';
+  let h='';
+  if(kind==='radio')h=`<h2>Radio log</h2>
+    <label>From</label><div class="chips" data-grp="from">${[me,...calls].map(c=>`<button aria-pressed="${c===from}">${esc(c)}</button>`).join('')}</div>
+    <label>To</label><div class="chips" data-grp="to">${[...calls,me].map(c=>`<button aria-pressed="${c===to}">${esc(c)}</button>`).join('')}</div>
+    <label for="txt">Message</label><textarea id="txt">${esc(e.text)}</textarea>`;
+  else if(kind==='exposure'){const x=e.exp||{};h=`<h2>Exposure</h2>
+    <label>What were you exposed to?</label><div class="chips" data-grp="etype">${EXPO.map(c=>`<button aria-pressed="${c===(x.type||'Smoke')}">${c}</button>`).join('')}</div>
+    <label for="mins">Roughly how long (minutes)</label><input id="mins" type="number" inputmode="numeric" min="0" value="${esc(x.mins||'')}">
+    <label>PPE worn</label><div class="chips" data-grp="ppe" data-multi>${PPE.map(c=>`<button aria-pressed="${(x.ppe||[]).includes(c)}">${c}</button>`).join('')}</div>
+    <label for="txt">Notes (symptoms, decon, product names)</label><textarea id="txt" style="min-height:90px">${esc(e.text)}</textarea>`}
+  else h=`<h2>${kind==='note'?'Note':kind==='photo'?'Photo caption':'Voice memo caption'}</h2>
+    <label for="txt">${kind==='note'?'Note':'Caption'}</label><textarea id="txt">${esc(e.text)}</textarea>`;
+  const tpl=(kind==='note'||kind==='radio')?`<div class="acts"><button data-tpl="can">CAN report</button><button data-tpl="sitrep">Sitrep</button><button data-tpl="brief">SMEACS brief</button>${mic}</div><div class="hint" id="hint"></div>`:(mic?`<div class="acts">${mic}</div><div class="hint" id="hint"></div>`:'');
+  $('#sheetBody').innerHTML=h+tpl+`<div class="acts"><button id="cancel">Cancel</button><button class="go" id="save">${edit?'Save changes':'Log it'}</button></div>`;
+  $('#sheet').classList.add('on');
+  const ta=$('#txt');if(!edit&&kind!=='exposure')setTimeout(()=>ta.focus(),50);
+  document.querySelectorAll('#sheetBody .chips').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(g.hasAttribute('data-multi')){b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')}else{g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true')}}));
+  document.querySelectorAll('[data-tpl]').forEach(b=>b.onclick=()=>{ta.value+=(ta.value?'\n':'')+TPL[b.dataset.tpl];ta.focus()});
+  if($('#mic'))$('#mic').onclick=()=>dictate($('#mic'));
+  $('#cancel').onclick=closeSheet;
+  $('#save').onclick=async()=>{
+    const pick=g=>[...document.querySelectorAll(`[data-grp="${g}"] [aria-pressed=true]`)].map(b=>b.textContent);
+    const n={...e,id:e.id||uid(),inc:cur.id,t:e.t||Date.now(),kind,text:ta.value.trim()};
+    if(kind==='radio'){n.from=pick('from')[0]||'';n.to=pick('to')[0]||''}
+    if(kind==='exposure')n.exp={type:pick('etype')[0]||'Other',mins:$('#mins').value,ppe:pick('ppe')};
+    if(kind==='note'&&!n.text){toast('Nothing to log');return}
+    await saveEnt(n);if(!edit)withGPS(n);closeSheet();render();toast('Logged '+hms(n.t));
+  };
+}
+function closeSheet(){if(rec)rec.stop();$('#sheet').classList.remove('on')}
+$('#sheet').onclick=e=>{if(e.target.id==='sheet'&&!recorder)closeSheet()};
+
+/* voice recorder */
+let recorder=null;
+function voiceSheet(){
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){$('#audioIn').click();return}
+  $('#sheetBody').innerHTML=`<h2>Voice memo</h2><div class="recclock" id="clk">0:00</div>
+  <div class="acts"><button class="go rec" id="recBtn" style="min-height:80px;font-size:22px">Start recording</button></div>
+  <div class="acts"><button id="recCancel">Cancel</button><button id="recFile">Use phone recorder instead</button></div>`;
+  $('#sheet').classList.add('on');
+  let chunks=[],stream=null,t0=0,tick=null;
+  const stop=()=>{clearInterval(tick);stream&&stream.getTracks().forEach(t=>t.stop())};
+  $('#recCancel').onclick=()=>{if(recorder){recorder.onstop=null;recorder.stop();recorder=null}stop();closeSheet()};
+  $('#recFile').onclick=()=>{$('#recCancel').click();$('#audioIn').click()};
+  $('#recBtn').onclick=async()=>{
+    const b=$('#recBtn');
+    if(recorder){recorder.stop();return}
+    try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(err){toast('Microphone blocked — allow it in phone settings');return}
+    recorder=new MediaRecorder(stream);chunks=[];t0=Date.now();
+    recorder.ondataavailable=ev=>ev.data.size&&chunks.push(ev.data);
+    recorder.onstop=async()=>{stop();const blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});const s=Math.round((Date.now()-t0)/1000);recorder=null;
+      const e={id:uid(),inc:cur.id,t:t0,kind:'audio',text:'',blob,mime:blob.type,dur:Math.floor(s/60)+':'+pad(s%60)};await saveEnt(e);withGPS(e);closeSheet();render();toast('Voice memo saved')};
+    recorder.start(1000);b.textContent='Stop and save';
+    tick=setInterval(()=>{const s=Math.round((Date.now()-t0)/1000);$('#clk').textContent=Math.floor(s/60)+':'+pad(s%60)},500);
+  };
+}
+document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const k=b.dataset.add;if(k==='photo')$('#photoIn').click();else if(k==='audio')voiceSheet();else openSheet(k)});
+const addFiles=async(files,kind)=>{let n=0;for(const f of files){const e={id:uid(),inc:cur.id,t:f.lastModified&&Math.abs(Date.now()-f.lastModified)<864e5?f.lastModified:Date.now(),kind,text:'',blob:f,mime:f.type,name:f.name};await saveEnt(e);withGPS(e);n++}render();toast(n+(kind==='photo'?' photo':' recording')+(n>1?'s':'')+' added')};
+$('#photoIn').onchange=e=>{addFiles([...e.target.files],'photo');e.target.value=''};
+$('#audioIn').onchange=e=>{addFiles([...e.target.files],'audio');e.target.value=''};
+$('#back').onclick=()=>{cur=null;render()};
+
+/* ---------- page / SMS parser ---------- */
+const TYPEMAP=[[/STRUCTURE|HOUSE|BUILDING|SHED/,'Structure fire'],[/BUSH|GRASS|SCRUB/,'Bushfire / grass fire'],[/CAR|VEHICLE|TRUCK/,'Vehicle fire'],[/RUBBISH|BIN/,'Rubbish / scrub fire'],[/ALARM|AFA/,'Automatic fire alarm'],[/MVA|RCR|CRASH|RESCUE|ENTRAP/,'Road crash rescue'],[/HAZ|CHEM|GAS|SPILL/,'Hazmat'],[/STORM|TREE|ROOF|FLOOD/,'Storm / SES assist'],[/SEARCH/,'Search / rescue'],[/MEDICAL|ASSIST/,'Medical assist'],[/SMOKE/,'Smoke investigation']];
+const title=s=>s.toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase()).replace(/\bX\b/g,'x');
+function parsePage(t){
+  const s=t.replace(/\s+/g,' ').trim(),o={raw:t.trim(),standDown:/STAND\s*DOWN/i.test(t)};
+  let m=s.match(/INC\s*(\d{5,})/i);if(m)o.num=m[1];
+  m=s.match(/DFES\s+(\d{1,2})-(\d{1,2})-(\d{4})\s+(\d{1,2}):(\d{2})/i);if(m)o.paged=+new Date(+m[3],m[2]-1,+m[1],+m[4],+m[5]);
+  m=s.match(/daddr=(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/i);if(m){o.lat=m[1];o.lng=m[2]}
+  m=s.match(/UBD\s+([A-Z0-9-]+)/i);if(m)o.ubd=m[1];
+  m=s.match(/TURN\s*OUT\s+(.*?)(?=\s+UBD\b|\s+https?:|\s+INC\b|$)/i);
+  if(m){const body=m[1].toUpperCase();const k=body.search(/\b(FIRE|ALARM|AFA|MVA|RCR|CRASH|RESCUE|HAZMAT|SPILL|LEAK|ASSIST|DAMAGE|INVESTIGATION|SEARCH)\b/);
+    let typ,addr;if(k>=0){const end=body.indexOf(' ',k);typ=end<0?body:body.slice(0,end);addr=end<0?'':body.slice(end+1)}else{typ='';addr=body}
+    o.typeRaw=typ;o.address=title(addr);const hit=TYPEMAP.find(([r])=>r.test(typ));o.type=hit?hit[1]:'Other'}
+  return o;
+}
+/* apply a message; returns {inc, isNew, standDown} */
+async function applyMessage(text,target){
+  const o=parsePage(text);
+  if(o.standDown&&!o.num){
+    let i=target;if(!i){const incs=(await all('inc')).filter(x=>!x.times?.station&&x.attend!=='no').sort((a,b)=>b.created-a.created);i=incs[0]}
+    if(!i)return {error:'No active incident to stand down'};
+    i.times=i.times||{};i.times.stand=o.paged||Date.now();
+    await put('ent',{id:uid(),inc:i.id,t:i.times.stand,kind:'note',text:'STAND DOWN message:\n'+o.raw});await saveInc(i);
+    return {inc:i,standDown:true};
+  }
+  if(!o.num&&!o.address)return {error:'Could not read that message'};
+  let i=target,isNew=false;
+  if(!i&&o.num)i=(await all('inc')).find(x=>x.num===o.num);
+  if(!i){i=blankInc(o.paged);isNew=true}
+  i.times=i.times||{};if(o.paged)i.times.paged=o.paged;
+  for(const k of ['num','type','address','lat','lng','ubd'])if(o[k])i[k]=o[k];
+  i.page=i.page&&i.page!==o.raw&&!i.page.includes(o.raw)?i.page+'\n\n'+o.raw:o.raw;
+  await saveInc(i);return {inc:i,isNew};
+}
+function pasteSheet(target){
+  $('#sheetBody').innerHTML=`<h2>Page or SMS</h2><p class="meta">Long-press the VFES ALERT text (or BART message), copy, and paste it here. Turnout and stand-down messages both work.</p>
+  <label for="pg">Message text</label><textarea id="pg" placeholder="DFES 30-11-2026 05:15 BALDIVISVFES TURN OUT …"></textarea><div class="hint" id="pv"></div>
+  <div class="acts"><button id="pc">Cancel</button><button class="go" id="pg_go">${target?'Fill details':'Start incident log'}</button></div>`;
+  $('#sheet').classList.add('on');const ta=$('#pg');setTimeout(()=>ta.focus(),50);
+  ta.oninput=()=>{const o=parsePage(ta.value);$('#pv').textContent=o.standDown&&!o.num?`Stand down${o.paged?' at '+hm(o.paged):''} — will be logged on ${target?'this':'the latest active'} incident`:o.num||o.address?`Found: ${o.typeRaw||'?'} · ${o.address||'?'} · INC ${o.num||'?'}${o.paged?' · paged '+hm(o.paged):''}`:''};
+  $('#pc').onclick=closeSheet;
+  $('#pg_go').onclick=async()=>{const r=await applyMessage(ta.value,target);if(r.error){toast(r.error);return}closeSheet();cur=r.inc;render();scrollTo(0,0);toast(r.standDown?'Stand down logged '+hm(r.inc.times.stand):'Incident '+(r.inc.num||'')+' loaded')};
+}
+
+/* ---------- attend screen (opened from SMS automation) ---------- */
+function attendScreen(i){
+  const a=$('#attend');
+  a.innerHTML=`<div class="info"><div class="meta" style="color:#bbb">${esc(dmy(i.created))} · paged ${esc(hm(i.times?.paged||i.created))}${i.num?' · INC '+esc(i.num):''}</div>
+  <div class="what">${esc(i.type)}</div><div class="where">${esc(i.address||'')}</div>
+  ${i.lat?`<p><a href="https://www.google.com/maps/dir/?api=1&destination=${+i.lat},${+i.lng}" target="_blank" rel="noopener" style="color:var(--yel);font-weight:600">Open directions</a></p>`:''}
+  <p style="color:#bbb">Log started. Tap when you're on the truck.</p></div>
+  <button class="yes" id="aYes">ATTENDING</button><button class="no" id="aNo">Not attending</button>`;
+  a.classList.add('on');
+  $('#aYes').onclick=async()=>{i.attend='yes';i.attendAt=Date.now();i.times=i.times||{};if(!i.times.mobile)i.times.mobile=Date.now();await saveInc(i);a.classList.remove('on');cur=i;render()};
+  $('#aNo').onclick=async()=>{i.attend='no';i.attendAt=Date.now();await saveInc(i);a.classList.remove('on');cur=null;render();toast('Logged as not attending')};
+}
+async function intake(){
+  const raw=location.search.match(/[?&](?:sms|text)=([\s\S]*)/);if(!raw)return false;
+  let txt=raw[1];try{txt=decodeURIComponent(txt.replace(/\+/g,'%20'))}catch(e){try{txt=decodeURI(txt)}catch(_){}}
+  history.replaceState(null,'',location.pathname);
+  const r=await applyMessage(txt,null);
+  if(r.error){toast(r.error);return false}
+  if(r.standDown){cur=r.inc;render();toast('Stand down logged '+hm(r.inc.times.stand));return true}
+  cur=r.inc;render();if(!r.inc.attend)attendScreen(r.inc);return true;
+}
+
+/* ---------- reports / files ---------- */
+const b64=blob=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=()=>r('');f.readAsDataURL(blob)});
+function saveFile(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+const folderName=i=>`${ymd(i.created)} ${i.num?'INC'+i.num:'no-number'} ${i.type||'Incident'}`.replace(/[\\/:*?"<>|]/g,'-');
+const reportName=async i=>folderName(i).replace(/\s+/g,'_')+'.html';
+async function asText(i){
+  const ents=(await entsOf(i.id)).sort((a,b)=>a.t-b.t);
+  const L=[`${i.type} ${i.num?'#'+i.num:''}`.trim(),dmy(i.created),`Location: ${i.address||'-'}`,`Brigade: ${S.brigade}  Appliance: ${i.appliance||'-'}  Role: ${i.role||'-'}`,`Crew: ${i.crew||'-'}`,...(i.ubd||i.lat?[`UBD: ${i.ubd||'-'}  GPS: ${i.lat?i.lat+', '+i.lng:'-'}`]:[]),...(i.page?['','PAGE',i.page]:[]),'',
+    'TIMES',...TIMES.map(([k,l])=>`${l}: ${i.times?.[k]?hm(i.times[k]):'-'}`),'','LOG'];
+  ents.forEach(e=>L.push(`${hms(e.t)}  ${e.kind==='radio'?`RADIO ${e.from}→${e.to}: `:e.kind==='exposure'?`EXPOSURE ${e.exp?.type} ${e.exp?.mins||'?'}min PPE ${(e.exp?.ppe||[]).join('/')||'none'}: `:e.kind.toUpperCase()+': '}${e.text||(e.name||'')}`));
+  if(i.summary)L.push('','SUMMARY',i.summary);
+  return L.join('\n');
+}
+async function reportHTML(i){
+  const ents=(await entsOf(i.id)).sort((a,b)=>a.t-b.t);const rows=[];
+  for(const e of ents){
+    let c='';
+    if(e.kind==='radio')c=`<b>Radio ${esc(e.from)} → ${esc(e.to)}</b><br>${esc(e.text).replace(/\n/g,'<br>')}`;
+    else if(e.kind==='photo')c=`<b>Photo</b>${e.text?' — '+esc(e.text):''}<br><img src="${e.blob?await b64(e.blob):''}" style="max-width:100%;border-radius:6px">`;
+    else if(e.kind==='audio')c=`<b>Voice memo</b>${e.dur?' ('+esc(e.dur)+')':''}${e.text?' — '+esc(e.text):''}<br><audio controls src="${e.blob?await b64(e.blob):''}"></audio>`;
+    else if(e.kind==='exposure')c=`<b>Exposure: ${esc(e.exp?.type)}</b>, ${esc(e.exp?.mins||'?')} min. PPE: ${esc((e.exp?.ppe||[]).join(', ')||'none recorded')}${e.text?'<br>'+esc(e.text):''}`;
+    else c=`<b>Note</b><br>${esc(e.text).replace(/\n/g,'<br>')}`;
+    if(e.gps)c+=`<br><small style="color:#777">GPS ${e.gps[0]}, ${e.gps[1]} (±${e.gps[2]} m)</small>`;
+    rows.push(`<tr><td style="white-space:nowrap;vertical-align:top;padding:8px;color:#555">${hms(e.t)}</td><td style="padding:8px;border-left:3px solid #d7261e">${c}</td></tr>`);
+  }
+  return `<!DOCTYPE html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(folderName(i))}</title></head><body style="font:16px/1.5 system-ui,sans-serif;max-width:800px;margin:auto;padding:16px;color:#111;background:#fff">
+<h1 style="margin:0;color:#d7261e">${esc(i.type)}${i.num?' · '+esc(i.num):''}</h1><p>${esc(dmy(i.created))}<br>${esc(i.address||'')}<br>${esc(S.brigade)} · ${esc(i.appliance||'')} · ${esc(i.role||'')}${S.name?' · '+esc(S.name):''}<br>Crew: ${esc(i.crew||'-')}${i.ubd?'<br>UBD '+esc(i.ubd):''}${i.lat?`<br>GPS ${esc(i.lat)}, ${esc(i.lng)}`:''}${i.attend?`<br>${i.attend==='no'?'Did not attend':'Attended'}`:''}</p>
+${i.page?`<h2>Page</h2><p style="background:#f3f3f3;padding:10px;border-radius:6px">${esc(i.page).replace(/\n/g,'<br>')}</p>`:''}
+<h2>Times</h2><table>${TIMES.map(([k,l])=>`<tr><td style="padding:2px 12px 2px 0">${l}</td><td>${i.times?.[k]?hm(i.times[k]):'-'}</td></tr>`).join('')}</table>
+<h2>Log</h2><table style="border-collapse:collapse;width:100%">${rows.join('')}</table>
+${i.summary?`<h2>Summary</h2><p>${esc(i.summary).replace(/\n/g,'<br>')}</p>`:''}<p style="color:#777;font-size:13px">Personal record exported from Fire Log ${esc(new Date().toLocaleString('en-AU'))}</p></body></html>`;
+}
+
+/* ---------- Google Drive sync ---------- */
+let TOKEN=null,TOKEN_EXP=0,tokenClient=null,syncing=false;
+try{const t=JSON.parse(localStorage.getItem('fl_tok')||'null');if(t&&t.exp>Date.now()+60000){TOKEN=t.tok;TOKEN_EXP=t.exp}}catch(e){}
+const loadGIS=()=>new Promise((res,rej)=>{if(window.google?.accounts?.oauth2)return res();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=res;s.onerror=()=>rej(new Error('Google sign-in could not load'));document.head.appendChild(s)});
+async function getToken(interactive){
+  if(TOKEN&&TOKEN_EXP>Date.now()+60000)return TOKEN;
+  if(!interactive)return null;
+  await loadGIS();
+  return new Promise((res,rej)=>{
+    tokenClient=google.accounts.oauth2.initTokenClient({client_id:S.clientId,scope:'https://www.googleapis.com/auth/drive.file',callback:r=>{if(r.error)return rej(new Error(r.error));TOKEN=r.access_token;TOKEN_EXP=Date.now()+(r.expires_in-60)*1000;try{localStorage.setItem('fl_tok',JSON.stringify({tok:TOKEN,exp:TOKEN_EXP}))}catch(e){}res(TOKEN)},error_callback:e=>rej(new Error(e.type||'cancelled'))});
+    tokenClient.requestAccessToken({prompt:''});
+  });
+}
+async function gapi(url,opt={}){
+  const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+TOKEN}});
+  if(r.status===401){TOKEN=null;throw new Error('auth')}
+  if(!r.ok){const err=new Error('drive '+r.status);err.status=r.status;throw err}
+  return r.status===204?null:r.json();
+}
+async function mkFolder(name,parent){return (await gapi('https://www.googleapis.com/drive/v3/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,mimeType:'application/vnd.google-apps.folder',...(parent?{parents:[parent]}:{})})})).id}
+async function exists(id){if(!id)return false;try{const f=await gapi(`https://www.googleapis.com/drive/v3/files/${id}?fields=id,trashed`);return !f.trashed}catch(e){if(e.message==='auth')throw e;return false}}
+async function upFile(name,blob,parent,fileId){
+  const b='fl'+uid(),meta=fileId?{name}:{name,parents:[parent]};
+  const body=new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n`,JSON.stringify(meta),`\r\n--${b}\r\nContent-Type: ${blob.type||'application/octet-stream'}\r\n\r\n`,blob,`\r\n--${b}--`]);
+  const url=fileId?`https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=multipart&fields=id`:'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id';
+  try{return (await gapi(url,{method:fileId?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body})).id}
+  catch(e){if(fileId&&e.status===404)return upFile(name,blob,parent,null);throw e}
+}
+const extOf=e=>((e.name||'').match(/\.\w+$/)||[(e.mime||'').includes('webm')?'.webm':(e.mime||'').includes('mp4')?'.m4a':(e.mime||'').includes('png')?'.png':e.kind==='photo'?'.jpg':'.bin'])[0];
+async function sync(interactive){
+  if(syncing||!S.clientId)return;
+  const incs=(await all('inc')).filter(i=>!i.synced||i.updated>i.synced);
+  if(!incs.length){if(interactive)toast('Everything is already in Drive');await cleanup();return}
+  if(!interactive&&S.wifiOnly&&navigator.connection?.type&&navigator.connection.type!=='wifi'&&navigator.connection.type!=='ethernet')return;
+  if(!navigator.onLine)return;
+  syncing=true;
+  try{
+    if(!await getToken(interactive)){syncing=false;return}
+    if(!await exists(S.folderId)){S.folderId=await mkFolder('Fire Log');saveSet()}
+    let n=0;
+    for(const i of incs){
+      if(!await exists(i.driveFolder))i.driveFolder=await mkFolder(folderName(i),S.folderId);
+      const ents=await entsOf(i.id);
+      for(const e of ents)if(e.blob&&!e.driveId){e.driveId=await upFile(`${new Date(e.t).toTimeString().slice(0,8).replace(/:/g,'')}_${e.kind}${extOf(e)}`,e.blob,i.driveFolder);await put('ent',e)}
+      i.driveReport=await upFile('report.html',new Blob([await reportHTML(i)],{type:'text/html'}),i.driveFolder,i.driveReport);
+      const data={incident:i,entries:ents.map(({blob,...x})=>x)};
+      i.driveJson=await upFile('incident.json',new Blob([JSON.stringify(data,null,1)],{type:'application/json'}),i.driveFolder,i.driveJson);
+      i.synced=Date.now();i.updated=Math.min(i.updated||0,i.synced);await put('inc',i);n++;
+    }
+    toast(`${n} incident${n>1?'s':''} saved to Google Drive`);
+    await cleanup();
+  }catch(e){if(interactive)toast(e.message==='auth'?'Google sign-in expired — tap Sync again':'Drive sync failed: '+e.message)}
+  syncing=false;if(!cur)render();
+}
+async function cleanup(){
+  const days=+S.keepDays;if(!days)return;
+  const cut=Date.now()-days*864e5;
+  for(const i of await all('inc')){
+    if(i.synced&&i.synced>=i.updated&&!isActive(i)&&i.created<cut&&i.synced<Date.now()){
+      for(const x of await entsOf(i.id))await del('ent',x.id);await del('inc',i.id);
+    }
+  }
+}
+
+/* ---------- settings / backup ---------- */
+async function settings(){
+  const incN=(await all('inc')).length;
+  $('#sheetBody').innerHTML=`<h2>Settings</h2>
+  <label for="s_name">My name (shown on reports)</label><input id="s_name" value="${esc(S.name)}">
+  <label for="s_brig">Brigade</label><input id="s_brig" value="${esc(S.brigade)}">
+  <div class="grid2"><div><label for="s_app">Usual appliance</label><input id="s_app" value="${esc(S.appliance)}"></div>
+  <div><label for="s_role">Usual role</label><select id="s_role">${ROLES.map(t=>`<option ${t===S.role?'selected':''}>${t}</option>`).join('')}</select></div></div>
+  <label for="s_calls">Radio callsigns (comma separated)</label><input id="s_calls" value="${esc(S.callsigns)}">
+  <label><input type="checkbox" id="s_gps" ${S.gps?'checked':''} style="width:auto;min-height:auto"> Tag entries with GPS location</label>
+  <h2 style="font-size:22px;margin-top:20px">Google Drive</h2>
+  <label for="s_cid">Google client ID</label><input id="s_cid" value="${esc(S.clientId)}" placeholder="xxxx.apps.googleusercontent.com">
+  <label><input type="checkbox" id="s_wifi" ${S.wifiOnly?'checked':''} style="width:auto;min-height:auto"> Only sync automatically on Wi-Fi</label>
+  <label for="s_keep">Remove from phone after it's in Drive and older than</label><select id="s_keep">${[[0,'Never'],[7,'7 days'],[30,'30 days'],[90,'90 days']].map(([v,l])=>`<option value="${v}" ${+S.keepDays===v?'selected':''}>${l}</option>`).join('')}</select>
+  <div class="acts"><button id="s_conn">${TOKEN?'Sync now':'Connect Google Drive'}</button></div>
+  <h2 style="font-size:22px;margin-top:20px">Backup</h2>
+  <p class="meta">${incN} incident${incN===1?'':'s'} on this phone.</p>
+  <div class="acts"><button id="bk">Save full backup</button><button id="rs">Restore from backup</button></div>
+  <div class="acts"><button id="sclose">Cancel</button><button class="go" id="ssave">Save settings</button></div>`;
+  $('#sheet').classList.add('on');
+  const grab=()=>{S.name=$('#s_name').value.trim();S.brigade=$('#s_brig').value.trim()||DEF.brigade;S.appliance=$('#s_app').value.trim();S.role=$('#s_role').value;S.callsigns=$('#s_calls').value;S.gps=$('#s_gps').checked;S.clientId=$('#s_cid').value.trim();S.wifiOnly=$('#s_wifi').checked;S.keepDays=+$('#s_keep').value;saveSet()};
+  $('#sclose').onclick=closeSheet;
+  $('#ssave').onclick=()=>{grab();closeSheet();render();toast('Settings saved')};
+  $('#s_conn').onclick=()=>{grab();if(!S.clientId){toast('Paste your Google client ID first');return}sync(true)};
+  $('#bk').onclick=async()=>{const b=$('#bk');b.disabled=true;b.textContent='Packing…';try{const ents=await all('ent');for(const e of ents)if(e.blob)e.blob=await b64(e.blob);saveFile(`firelog-backup-${ymd(Date.now())}.json`,new Blob([JSON.stringify({app:'firelog',v:2,saved:Date.now(),settings:S,incidents:await all('inc'),entries:ents})],{type:'application/json'}));toast('Backup saved to Downloads')}catch(err){toast('Backup failed')}b.disabled=false;b.textContent='Save full backup'};
+  $('#rs').onclick=()=>$('#restoreIn').click();
+}
+$('#restoreIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(j.app!=='firelog')throw 0;for(const i of j.incidents)await put('inc',i);for(const x of j.entries){if(typeof x.blob==='string'&&x.blob.startsWith('data:'))x.blob=await (await fetch(x.blob)).blob();else delete x.blob;await put('ent',x)}closeSheet();cur=null;render();toast(`Restored ${j.incidents.length} incidents`)}catch(err){toast('That file is not a Fire Log backup')}};
+$('#setBtn').onclick=settings;
+
+/* ---------- start ---------- */
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+addEventListener('online',()=>sync(false));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync(false)});
+(async()=>{
+  DB=await openDB();if(!DB){$('#view').innerHTML='<p class="empty">This browser blocked storage. Fire Log needs storage to work.</p>';return}
+  try{navigator.storage?.persist?.()}catch(e){}
+  if(!await intake())render();
+  setTimeout(()=>sync(false),3000);
+})();
+}
+</script>
+</body>
+</html>
